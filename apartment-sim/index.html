@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>הדמיית הדירה</title>
+<meta name="claude:search" content="A 3D walkthrough of a four-room apartment that you can furnish. Walk through the rooms in first person or look at a cut-away floor plan from above, drag furniture into place at real size, repaint walls, change floors, measure distances and switch between morning, sunset and night lighting. Interior design planner, room planner, virtual tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body data-mode="walk" data-panel="">
+<div id="view"></div>
+
+<header class="top">
+  <div class="brand"><b>הדמיית הדירה</b><small>4 חדרים · כ-100 מ״ר · מרפסת</small></div>
+  <div class="seg" role="group" aria-label="תצוגה">
+    <button data-setmode="walk" aria-pressed="true">סיור בדירה</button>
+    <button data-setmode="plan" aria-pressed="false">תוכנית מלמעלה</button>
+  </div>
+  <nav class="tools">
+    <button data-panel="catalog" aria-pressed="false">רהיטים</button>
+    <button data-panel="rooms" aria-pressed="false">קירות ורצפה</button>
+    <button data-panel="light" aria-pressed="false">תאורה</button>
+    <button data-panel="measure" aria-pressed="false">מדידה</button>
+    <button data-panel="save" aria-pressed="false">שמירה</button>
+    <button id="help" class="ghost" aria-label="עזרה">?</button>
+  </nav>
+</header>
+
+<div class="jumpbar"><span>קפיצה אל</span><div id="jumps" class="jumps"></div></div>
+
+<aside class="panel" data-for="catalog">
+  <div class="phead"><h2>רהיטים</h2><button class="ghost" data-close aria-label="סגור">✕</button></div>
+  <p class="muted">הקישו כדי להוסיף. הרהיט יופיע מולכם, וגוררים אותו למקום. המידות אמיתיות וניתנות לשינוי.</p>
+  <label class="check"><input type="checkbox" id="snap" checked> הצמדה לרשת של 5 ס״מ</label>
+  <div id="catalog"></div>
+</aside>
+
+<aside class="panel" data-for="rooms">
+  <div class="phead"><h2>קירות ורצפה</h2><button class="ghost" data-close aria-label="סגור">✕</button></div>
+  <p class="muted">צבע קירות לכל חדר, והחלפת ריצוף בחדרים היבשים. חדרי הרחצה והמטבח נשארים כמו בדירה.</p>
+  <div id="rooms"></div>
+  <button id="allWhite" class="wide">כל הקירות לבנים</button>
+</aside>
+
+<aside class="panel" data-for="light">
+  <div class="phead"><h2>תאורה</h2><button class="ghost" data-close aria-label="סגור">✕</button></div>
+  <label class="slider">שעה ביום: <b id="timeLabel">בוקר</b>
+    <input id="time" type="range" min="0.05" max="1" step="0.01">
+    <span class="ticks"><span>בוקר</span><span>צהריים</span><span>שקיעה</span><span>לילה</span></span>
+  </label>
+  <div class="row"><span>אורות בבית</span>
+    <div class="seg small"><button data-lights="auto">אוטומטי</button><button data-lights="on">דולקים</button><button data-lights="off">כבויים</button></div></div>
+  <label class="slider">תריסים <input id="shutters" type="range" min="0" max="1" step="0.01"></label>
+  <label class="slider">בהירות <input id="exposure" type="range" min="0.6" max="1.8" step="0.01"></label>
+  <div class="row"><span>איכות</span>
+    <div class="seg small"><button data-quality="high">גבוהה</button><button data-quality="normal">רגילה</button><button data-quality="low">חסכונית</button></div></div>
+  <p class="muted">איכות גבוהה מוסיפה הצללה רכה בפינות וצללים חדים יותר. אם הסיור מקרטע, בחרו רגילה.</p>
+</aside>
+
+<aside class="panel" data-for="measure">
+  <div class="phead"><h2>מדידה</h2><button class="ghost" data-close aria-label="סגור">✕</button></div>
+  <p class="muted">הפעילו ולחצו על שתי נקודות: רצפה, קיר או רהיט. המידות לפי התוכנית המשוערת.</p>
+  <button id="measureBtn" class="wide primary" aria-pressed="false">מדידה חדשה</button>
+  <ul id="mlist" class="list"></ul>
+  <button id="clearMeasures" class="wide">נקה מדידות</button>
+</aside>
+
+<aside class="panel" data-for="save">
+  <div class="phead"><h2>שמירה</h2><button class="ghost" data-close aria-label="סגור">✕</button></div>
+  <p class="muted">כל שינוי נשמר אוטומטית בדפדפן הזה. אפשר לשמור גרסאות ולהשוות ביניהן.</p>
+  <div class="row"><input id="slotName" type="text" placeholder="שם לגרסה, למשל ״סלון ירוק״"><button id="saveSlot" class="primary">שמור גרסה</button></div>
+  <ul id="slots" class="list"></ul>
+  <h3>שיתוף עיצוב</h3>
+  <p class="muted">מעתיקים את הקוד ושולחים אותו. מי שמקבל מדביק ולוחץ ״טען״.</p>
+  <textarea id="code" rows="3" placeholder="קוד עיצוב"></textarea>
+  <div class="row"><button id="copyCode">העתק קוד</button><button id="loadCode">טען קוד</button></div>
+  <h3>התחלה מחדש</h3>
+  <div class="row"><button id="resetPreset">העיצוב המוצע</button><button id="emptyAll" class="danger">דירה ריקה</button></div>
+</aside>
+
+<div id="sel" class="sel" hidden></div>
+
+<div id="joy" class="joy" aria-label="ג׳ויסטיק הליכה"><div id="knob"></div></div>
+<div class="crosshair"></div>
+<p id="hint" class="hint"></p>
+<div id="saved" class="saved"></div>
+
+<div id="helpbox" class="modal" hidden>
+  <div class="box">
+    <h2>איך משתמשים</h2>
+    <ul>
+      <li><b>סיור בדירה:</b> גוררים כדי להסתכל. הולכים עם W A S D או החצים, ובטלפון עם הג׳ויסטיק. לחיצה כפולה על הרצפה קופצת לשם.</li>
+      <li><b>תוכנית מלמעלה:</b> הקירות חתוכים ורואים את כל הדירה. הכי נוח לסדר בה רהיטים.</li>
+      <li><b>רהיטים:</b> לוחצים על רהיט כדי לבחור אותו וגוררים אותו. אפשר לשנות מידות וצבע, ולסובב עם Q / E. אם רהיט נתקע בקיר, המסגרת שלו נצבעת באדום.</li>
+      <li><b>תאורה:</b> מחליפים בין בוקר, צהריים, שקיעה ולילה, ומרימים או מורידים תריסים.</li>
+    </ul>
+    <p class="muted">התוכנית שוחזרה מהסרטון של הדירה הישנה, והגימורים נלקחו מהתמונות של הדירה החדשה. המידות משוערות (±5%). כדאי לאמת מידה אחת או שתיים בדירה לפני שקונים רהיט.</p>
+    <button id="helpClose" class="primary wide">הבנתי, קדימה</button>
+  </div>
+</div>
+
+<div id="confirm" class="modal" hidden>
+  <div class="box small"><p id="confirmMsg"></p><div class="row"><button id="confirmYes" class="primary">כן</button><button id="confirmNo">ביטול</button></div></div>
+</div>
+
+<div id="loading" class="loading">
+  <div><b>בונה את הדירה</b><p id="loadtxt">טוען…</p><div class="bar"><i id="loadbar"></i></div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
